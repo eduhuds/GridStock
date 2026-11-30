@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { abacate, assertMode, paymentUrl, verifiedProduct, billingConfigured, ProviderError } from './abacatepay';
-import { billingPlans, billingSummary, type BillingAccount, type BillingPlan } from './billingPlans';
+import { DAY_MS, TRIAL_DAYS, billingPlans, billingSummary, type BillingAccount, type BillingPlan } from './billingPlans';
 import { changeBilling, readBilling } from './billingStore';
 import { type Company } from './companies';
 interface Checkout {id:string;externalId:string;url:string;status:string;devMode:boolean;customerId:string;amount:number;paidAmount:number;updatedAt:string;items:{id:string;quantity:number}[]}
@@ -130,4 +130,18 @@ export async function discardPendingCheckout(company:Company) {
   if(checkout.status!=='PENDING')throw new Error('Este checkout já foi processado. Verifique o pagamento antes de continuar.');
   await abacate(`/subscriptions/checkouts/delete?id=${encodeURIComponent(checkout.id)}`,{});
   await changeBilling(company,current=>{if(current.subscriptionId)throw new Error('Pagamento confirmado durante a alteração. Atualize a página.');if(current.checkout?.externalId===a.checkout!.externalId)current.checkout=null;});
+}
+
+// A durable claim keeps the 48-hour interval across browsers, admins and instances.
+export async function claimTrialReminder(company: Company, now = Date.now()) {
+  const claimId = crypto.randomUUID();
+  const nextDue = (a: BillingAccount) => Math.max(
+    a.trialEndsAt - TRIAL_DAYS * DAY_MS + 2 * DAY_MS,
+    a.trialReminder ? a.trialReminder.shownAt + 2 * DAY_MS : 0,
+  );
+  const account = await changeBilling(company, a => {
+    if (billingSummary(a, now).status !== 'trial' || a.subscriptionId || now < nextDue(a)) return;
+    a.trialReminder = { shownAt: now, claimId };
+  });
+  return { show: account.trialReminder?.claimId === claimId, nextAt: nextDue(account) };
 }

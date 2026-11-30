@@ -8,6 +8,7 @@ export type BillingPlan = keyof typeof billingPlans;
 export type BillingStatus = 'trial' | 'active' | 'expired' | 'cancelled' | 'courtesy' | 'revoked';
 export interface BillingPayment { id: string; amountCents: number; paidAt: number; status: 'paid' | 'refunded' | 'disputed' }
 export interface BillingAccount {
+  trialReminder?: { shownAt: number; claimId: string };
   companyId: string; trialEndsAt: number; plan: BillingPlan | null;
   courtesy: boolean; courtesyReason: string; courtesyUntil: number | null;
   subscriptionId: string | null; customerId: string | null;

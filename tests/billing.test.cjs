@@ -113,3 +113,20 @@ test('checkout claims are exclusive and uncertain requests never blindly repeat 
  };
  try {await Promise.allSettled([service.startCheckout(c,'monthly'),service.startCheckout(c,'monthly')]);assert.equal(posts,1);await assert.rejects(service.startCheckout(c,'monthly'));assert.equal(posts,1);}finally{global.fetch=original;}
 });
+
+test('trial invitation starts on day two and is claimed once across simultaneous sessions',async()=>{
+ const c={id:'trial-reminder',createdAt:now};
+ assert.equal((await service.claimTrialReminder(c,now)).show,false);
+ assert.equal((await service.claimTrialReminder(c,now+2*p.DAY_MS-1)).show,false);
+ const results=await Promise.all(Array.from({length:3},()=>service.claimTrialReminder(c,now+2*p.DAY_MS)));
+ assert.equal(results.filter(r=>r.show).length,1);
+ assert.equal((await service.claimTrialReminder(c,now+4*p.DAY_MS-1)).show,false);
+ assert.equal((await service.claimTrialReminder(c,now+4*p.DAY_MS)).show,true);
+ assert.equal((await service.claimTrialReminder(c,now+30*p.DAY_MS)).show,false);
+});
+test('trial invitations exclude paid, subscribed, courtesy and revoked accounts',async()=>{
+ for(const [id,patch] of [['paid',{paidUntil:now+40*p.DAY_MS}],['subscribed',{subscriptionId:'subs_existing'}],['courtesy',{courtesy:true}],['revoked',{revoked:true}]]){
+  const c={id:'reminder-'+id,createdAt:now};await store.changeBilling(c,a=>Object.assign(a,patch));
+  assert.equal((await service.claimTrialReminder(c,now+2*p.DAY_MS)).show,false);
+ }
+});

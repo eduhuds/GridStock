@@ -2025,3 +2025,14 @@ html[data-reduce-motion="true"] .refined-login *, html[data-reduce-motion="true"
 @media(max-width:700px) { .billing-plans,.billing-funnel-steps { grid-template-columns:1fr; } .billing-panel,.billing-admin { padding:16px; } }
 .billing-analytics-choice { position:fixed;right:18px;top:90px;z-index:60;max-width:340px;padding:18px;border:1px solid #dce4da;border-radius:14px;background:#fff;color:#203c30;box-shadow:0 8px 35px #193d3020;font-size:13px; }
 .billing-analytics-choice button { background:#285d48;color:#fff;padding:9px 12px;margin:8px 8px 0 0;border:0;border-radius:7px;cursor:pointer; }
+
+.trial-subscription-prompt { position: fixed; inset: 0; margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 36px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface, #fff); color: var(--text, #203c30); box-shadow: 0 24px 80px #152d2640; }
+.trial-subscription-prompt::backdrop { background: #152d267a; backdrop-filter: blur(5px); }
+.trial-prompt-close { position: absolute; right: 12px; top: 12px; }
+.trial-prompt-eyebrow { display: block; margin: 8px 20px 16px 0; font-size: 11px; font-weight: 700; letter-spacing: .09em; }
+.trial-subscription-prompt h2 { font-size: 28px; line-height: 1.2; margin-bottom: 18px; }
+.trial-subscription-prompt p { line-height: 1.65; }
+.trial-subscription-prompt .trial-prompt-note { font-size: 13px; color: var(--muted); margin: 18px 0 24px; }
+.trial-prompt-actions { display: flex; flex-direction: column; gap: 12px; }
+.trial-prompt-actions .button { white-space: normal; }
+@media (max-width: 540px) { .trial-subscription-prompt { padding: 28px 22px; } }

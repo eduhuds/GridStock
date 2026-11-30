@@ -45,3 +45,9 @@ Verificações: `npm test`, `npm run test:billing`, `npm run build`. Documentaç
 A rota /api/auth/register aceita somente os campos públicos definidos, ignora permissões, limites e datas enviados pelo cliente, valida CPF/CNPJ (incluindo o formato alfanumérico), impede duplicidade de documento/e-mail e entrega sessão HttpOnly. O e-mail é registrado como contato; verificação de e-mail e recuperação por e-mail ainda não foram implementadas.
 
 A criação pública na Vercel exige `GRIDSTOCK_STORAGE_MODE=postgres` e a migração `20261130010000_transactional_state.sql`. Cadastro, sessões e inventário usam um estado atômico versionado no Postgres; conflitos entre instâncias retornam 409 sem sobrescrever dados. O SQLite é cache temporário. O modo local continua disponível para testes/VPS. A ativação no domínio público depende da importação das variáveis e do redeploy descritos na entrega de produção.
+
+## Convite durante o teste gratuito
+
+Administradores de empresas em trial recebem um convite para assinar após os primeiros dois dias de teste, com intervalo mínimo de 48 horas entre exibições. O registro fica na conta de cobrança, compartilhado entre dispositivos, administradores e instâncias; atualizar a página não reinicia o intervalo. Contas com assinatura, pagas, em cortesia, revogadas ou com teste vencido não recebem o convite.
+
+O convite só aparece com a página visível, sem outra janela de operação aberta e fora da tela de pagamentos. Pode ser fechado pelo botão, por Escape ou por “Continuar meu teste grátis”. “Ver planos e assinar” abre os planos existentes, sem iniciar cobrança automaticamente. O texto informa que a cobrança começa ao contratar. Não depende de novas variáveis de ambiente ou migração SQL.
