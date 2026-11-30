@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import CompanyUsersPanel from './CompanyUsersPanel';
 import BillingPanel from './BillingPanel';
+import WelcomeTutorial from './WelcomeTutorial';
 import type { BillingSummary } from '@/lib/billingPlans';
 import { can, movementPermission, type Permission } from '@/lib/permissions';
 import { useRouter } from 'next/navigation';
@@ -1025,7 +1026,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
 
   const billingPanel = billing && <BillingPanel billing={billing} admin={!!currentUser.companyAdmin} api={apiCall} onChange={setBilling} blocked={!billing.allowed} />;
   if (billing && !billing.allowed) return <main className="billing-blocked"><h1>{company?.name || 'GRIDSTOCK'}</h1>{billingPanel}<button className="button secondary" onClick={handleLogout}>Sair da conta</button></main>;
-  if (!companyConfig.fieldService && currentUser.role === 'ops') return <>{billingPanel}<StockWorkspace state={state} users={users} audit={auditLogs} user={currentUser} name={company?.name || 'GRIDSTOCK'} config={companyConfig} api={apiCall} update={applyServerPayload} logout={handleLogout} /></>;
+  if (!companyConfig.fieldService && currentUser.role === 'ops') return <>{billingPanel}<StockWorkspace state={state} users={users} audit={auditLogs} user={currentUser} name={company?.name || 'GRIDSTOCK'} config={companyConfig} api={apiCall} update={applyServerPayload} logout={handleLogout} companyKey={company?.slug || 'root'} /></>;
 
   const isOpsUser = currentUser.role === 'ops';
   const ops = view === 'ops' && isOpsUser;
@@ -4390,6 +4391,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
               <strong>{pageTitle}</strong>
             </div>
             <div className="top-actions">
+              <WelcomeTutorial key={`${company?.slug || 'root'}:${currentUser.id}`} user={currentUser} companyKey={company?.slug || 'root'} config={companyConfig} />
               {isOpsUser && allowed('team') ? (
                 <div className="view-switch" aria-label="Escolher visão">
                   <button

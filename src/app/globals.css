@@ -2036,3 +2036,21 @@ html[data-reduce-motion="true"] .refined-login *, html[data-reduce-motion="true"
 .trial-prompt-actions { display: flex; flex-direction: column; gap: 12px; }
 .trial-prompt-actions .button { white-space: normal; }
 @media (max-width: 540px) { .trial-subscription-prompt { padding: 28px 22px; } }
+
+.welcome-tutorial { position: fixed; inset: 0; margin: auto; width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 36px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface, #fff); color: var(--text, #203c30); box-shadow: 0 24px 80px #152d2640; }
+.welcome-tutorial::backdrop { background: #152d267a; backdrop-filter: blur(5px); }
+.welcome-close { position: absolute; right: 12px; top: 12px; }
+.welcome-eyebrow { display: block; margin: 8px 24px 16px 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+.welcome-progress { display: flex; gap: 6px; margin-bottom: 26px; }
+.welcome-progress span { height: 4px; flex: 1; border-radius: 4px; background: var(--line, #dce4da); }
+.welcome-progress .complete { background: var(--green, #285d48); }
+.welcome-tutorial h2 { font-size: 28px; line-height: 1.2; margin: 0 0 18px; }
+.welcome-tutorial p { line-height: 1.65; margin: 0; }
+.welcome-steps { list-style: none; display: grid; gap: 10px; padding: 0; margin: 24px 0; }
+.welcome-steps li { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.welcome-steps li span { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--soft, #eff6e7); font-size: 12px; font-weight: 700; }
+.welcome-tutorial .welcome-tip { font-size: 13px; color: var(--muted); }
+.welcome-actions, .welcome-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.welcome-actions { justify-content: space-between; margin-top: 28px; }
+.welcome-actions .button { white-space: normal; }
+@media (max-width: 540px) { .welcome-tutorial { padding: 28px 22px; } .welcome-tutorial h2 { font-size: 24px; } .welcome-actions > div { width: 100%; } .welcome-actions > div .button { flex: 1; } .welcome-tutorial-trigger { font-size: 12px; padding: 8px 10px; } }

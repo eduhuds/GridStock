@@ -25,7 +25,7 @@ export default function TrialSubscriptionPrompt({ billing, enabled, api, onSubsc
       try {
         const result = await api('POST', '/api/billing', { action: 'trial-reminder' });
         nextAt = Math.max(Date.now() + 60_000, Number(result.nextAt) || 0);
-        if (!stopped && result.show) setVisible(true);
+        if (!stopped && result.show && document.visibilityState === 'visible' && !document.querySelector('dialog[open], .modal-overlay')) setVisible(true);
       } catch {
         // An optional invitation must never interrupt work when the network fails.
         nextAt = Date.now() + 5 * 60_000;

@@ -9,6 +9,7 @@ import type { UserAccount, CompanyAuditEntry } from '@/lib/db';
 import { businessLabels, type CompanyConfig } from '@/lib/companyConfig';
 import { parseXlsxBytes } from '@/lib/xlsx';
 import ThemeToggle from './ThemeToggle';
+import WelcomeTutorial from './WelcomeTutorial';
 import RestockOrderModal from './RestockOrderModal';
 import BarcodeScannerModal from './BarcodeScannerModal';
 import ProductQrModal from './ProductQrModal';
@@ -16,9 +17,10 @@ import { LegalFooterLinks, openLegalHub } from './LegalAccessibilityHub';
 type Payload = { state?: GridStockState; users?: UserAccount[]; audit?: CompanyAuditEntry[] };
 type Editor = { type: 'warehouse' | 'product' | 'entry' | 'stockout' | 'transfer' | 'user'; id?: string } | null;
 const labels: Record<string, string> = { entry: 'Entrada', stockout: 'Saída', transfer: 'Transferência', withdraw: 'Retirada', return: 'Devolução', use: 'Utilização', count: 'Ajuste', departure: 'Saída do dia', arrival: 'Chegada', finish: 'Conclusão' };
-export default function StockWorkspace({ state, users, audit = [], user, name, config, api, update, logout }: {
+export default function StockWorkspace({ state, users, audit = [], user, name, config, api, update, logout, companyKey }: {
   state: GridStockState; users: UserAccount[]; audit?: CompanyAuditEntry[]; user: UserAccount; name: string; config: CompanyConfig;
   api: (method: string, url: string, body?: unknown) => Promise<Payload>;
+  companyKey: string;
   update: (data: Payload) => void; logout: () => void;
 }) {
   const [page, setPage] = useState('overview');
@@ -95,7 +97,7 @@ export default function StockWorkspace({ state, users, audit = [], user, name, c
   const account = users.find(u => u.id === editor?.id);
   const text = (field: string, label: string, value = '', required = true, type = 'text') => <label className="field" key={field}>{label}<input className="input" name={field} defaultValue={value} required={required} type={type} min={type === 'number' ? 0 : undefined} step={type === 'number' ? 1 : undefined} /></label>;
   return <main className="stock-workspace">
-    <header className="company-top"><div className="brand"><img src="/gridstock-mark.svg" alt="" width={36} height={36} /><span>{name}</span></div><button type="button" className="text-link" style={{ textAlign: 'left', color: 'inherit', textDecoration: 'none' }} onClick={() => open('user', user.id)} title="Editar meu perfil e senha"><span><strong>{user.name}</strong><small className="cell-sub">Administrador da empresa · Editar perfil</small></span></button><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><ThemeToggle /><button className="button secondary" onClick={logout}>Sair</button></div></header>
+    <header className="company-top"><div className="brand"><img src="/gridstock-mark.svg" alt="" width={36} height={36} /><span>{name}</span></div><button type="button" className="text-link" style={{ textAlign: 'left', color: 'inherit', textDecoration: 'none' }} onClick={() => open('user', user.id)} title="Editar meu perfil e senha"><span><strong>{user.name}</strong><small className="cell-sub">Administrador da empresa · Editar perfil</small></span></button><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><WelcomeTutorial key={`${companyKey}:${user.id}`} user={user} companyKey={companyKey} config={config} /><ThemeToggle /><button className="button secondary" onClick={logout}>Sair</button></div></header>
     <nav className="stock-navigation" aria-label="Páginas da empresa">{Object.entries({ overview: 'Visão geral', products: 'Produtos e inventário', warehouses: 'Estoques', movements: 'Movimentações', users: 'Usuários', audit: `Auditoria (${audit.length})` }).filter(([key])=>key==='users'?user.companyAdmin:key==='audit'?can(user,'audit'):key==='movements'?can(user,'history'):key==='overview'||can(user,'stock')).map(([key, label]) => <button className={`button ${page === key ? '' : 'secondary'}`} aria-current={page === key ? 'page' : undefined} key={key} onClick={() => { setPage(key); setQuery(''); }}>{label}</button>)}</nav>
     <section className="company-hero"><div><span className="page-eyebrow">{businessLabels[config.businessType]} · GESTÃO DE ESTOQUE</span><h1>{({ overview: 'Sua operação, organizada.', products: 'Produtos e inventário', warehouses: 'Seus estoques', movements: 'Entradas e saídas', users: 'Acessos da empresa', audit: 'Auditoria da empresa' } as Record<string,string>)[page]}</h1><p>Produtos, saldos e movimentações de {name}.</p></div><div className="heading-actions"><button className="button secondary" onClick={() => open('entry')}>+ Entrada</button>{config.stockOut && <button className="button" onClick={() => open('stockout')}>Registrar saída</button>}{config.transfers && <button className="button secondary" onClick={() => open('transfer')}>Transferir</button>}</div></section>
     {notice && <p className="company-notice" role="status">{notice}</p>}{error && <p className="error" role="alert">{error}</p>}
