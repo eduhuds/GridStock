@@ -3,6 +3,19 @@ import { getDb } from './db';
 import { listCompanies, requireMaster } from './companies';
 import { validateFinanceInput, type FinanceEntry } from './finance';
 
+export async function listFinanceWithBilling(req:Request):Promise<FinanceEntry[]> {
+  const { readBilling } = await import('./billingStore');
+  const manual=listFinanceEntries(req);
+  const automatic=await Promise.all(listCompanies().map(async company=>{
+    const account=await readBilling(company);
+    return account.payments.map(p=>{
+      const day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date(p.paidAt));
+      return {id:`abacate:${company.id}:${p.id}`,companyId:company.id,companyName:company.name,kind:'income' as const,description:'Assinatura GridStock · AbacatePay',amountCents:p.amountCents,dueDate:day,paidDate:day,status:p.status==='paid'?'paid' as const:'cancelled' as const,createdAt:p.paidAt};
+    });
+  }));
+  return [...manual,...automatic.flat()];
+}
+
 export function ensureFinanceSchema() {
   const db = getDb();
   db.exec(`CREATE TABLE IF NOT EXISTS platform_finance (
@@ -18,6 +31,7 @@ export function listFinanceEntries(req: Request): FinanceEntry[] {
 }
 export function saveFinanceEntry(req: Request, body: Record<string, unknown>) {
   requireMaster(req);
+  if(String(body.id || '').startsWith('abacate:')) throw new Error('Pagamentos da AbacatePay são atualizados automaticamente.');
   const db = ensureFinanceSchema();
   const values = validateFinanceInput(body);
   const existing = body.id ? db.prepare('SELECT * FROM platform_finance WHERE id = ?').get(String(body.id)) as FinanceEntry | undefined : undefined;

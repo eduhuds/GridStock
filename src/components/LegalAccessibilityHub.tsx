@@ -237,7 +237,7 @@ export default function LegalAccessibilityHub() {
               <p>
                 O GRIDSTOCK utiliza exclusivamente cookies técnicos estritamente necessários (sessão autenticada{' '}
                 <code>HttpOnly</code> e preferências de tema/acessibilidade). Não utilizamos cookies de anúncios,
-                rastreamento comportamental ou compartilhamento com terceiros.
+                publicidade. Na landing page, estatísticas próprias de navegação são opcionais e só começam após sua autorização. Pagamentos são processados pela AbacatePay.
               </p>
             </div>
             <div className="cookie-banner-actions">
@@ -290,7 +290,7 @@ export default function LegalAccessibilityHub() {
                 <h2 id="legal-hub-title">
                   {openTab === 'privacy' && 'Política de Privacidade e Proteção de Dados (LGPD)'}
                   {openTab === 'terms' && 'Termos de Serviço e Uso Operacional'}
-                  {openTab === 'cookies' && 'Aviso de Cookies · Somente Dados Necessários'}
+                  {openTab === 'cookies' && 'Cookies necessários e estatísticas opcionais'}
                   {openTab === 'accessibility' && 'Acessibilidade e Navegação por Teclado'}
                 </h2>
               </div>
@@ -346,6 +346,9 @@ export default function LegalAccessibilityHub() {
 
               {openTab === 'privacy' && (
                 <div className="legal-doc-section">
+                  <h3>Pagamentos e estatísticas da página pública</h3>
+                  <p>Na abertura da conta, registramos o nome do responsável, o nome da empresa, CPF ou CNPJ, e-mail de contato, endereço de acesso e o aceite dos termos. A senha é armazenada como hash. Esse cadastro cria o primeiro administrador da empresa e inicia o teste de 30 dias.</p>
+                  <p>O checkout da AbacatePay coleta os dados necessários ao pagamento, incluindo CPF ou CNPJ. O GridStock armazena identificadores de cobrança, valores, datas e situação da assinatura; não armazena dados de cartão. Na página pública, somente com sua autorização, registramos visitas a seções e cliques de contato usando um identificador aleatório por sessão e dia, sem nome, CPF, e-mail ou IP.</p>
                   <div className="stock-note" style={{ marginBottom: 16 }}>
                     <Icon name="shield" />
                     <div>
@@ -430,6 +433,9 @@ export default function LegalAccessibilityHub() {
 
               {openTab === 'cookies' && (
                 <div className="legal-doc-section">
+                  <h3>Estatísticas opcionais da landing page</h3>
+                  <p>A preferência <code>gridstock-analytics-choice</code> guarda sua escolha. Se autorizar, <code>gridstock-visit</code> identifica a sessão para evitar contagens repetidas. Essas estatísticas são próprias e não são enviadas a redes de anúncios.</p>
+                  <button className="button secondary" type="button" onClick={()=>{try{localStorage.setItem('gridstock-analytics-choice','no');sessionStorage.removeItem('gridstock-visit');}catch{}window.location.reload();}}>Desativar estatísticas opcionais</button>
                   <div className="stock-note" style={{ marginBottom: 16 }}>
                     <Icon name="check" />
                     <div>

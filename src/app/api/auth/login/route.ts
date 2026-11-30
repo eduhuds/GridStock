@@ -1,7 +1,7 @@
 import { refreshAccessPolicy } from '@/lib/accessPolicySync';
 import { can } from '@/lib/permissions';
 import { secureRoute } from '@/lib/apiSecurity';
-import { requireCpf } from '@/lib/cpf';
+import { requireTaxId } from '@/lib/taxId';
 import { authenticateCompanyFallback, configForRequest, databaseForRequest, enforceCompanyAction } from '@/lib/companies';
 import { NextResponse } from 'next/server';
 import { authenticate, getUserFromRequest, stateForUser, listUsers, loadState, recordCompanyAudit, listCompanyAudit } from '@/lib/db';
@@ -46,7 +46,7 @@ async function handlePOST(req: Request) {
   try {
     await pullPlatformFromSupabase();
     const body = await req.json();
-    body.username = requireCpf(body.cpf ?? body.username);
+    body.username = requireTaxId(body.cpf ?? body.username);
     const hasCompanyHeader = req.headers.get('x-gridstock-company') !== null;
     enforceCompanyAction(req, 'login', body);
     const db = databaseForRequest(req);

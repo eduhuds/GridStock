@@ -1,6 +1,7 @@
 import { policies, writePolicies } from './accessPolicy';
 import type { AccessPolicy } from './permissions';
 import { isValidCpf, requireCpf, normalizeCpf, maskCpf } from './cpf';
+import { requireTaxId, normalizeTaxId, isValidCnpj } from './taxId';
 import { defaultConfig, parseCompanyConfig, type CompanyConfig } from './companyConfig';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +30,7 @@ function registry() {
   const columns = db.prepare('PRAGMA table_info(companies)').all() as { name: string }[];
   if (!columns.some(c => c.name === 'config')) db.exec("ALTER TABLE companies ADD COLUMN config TEXT NOT NULL DEFAULT '{}'");
   db.exec('CREATE TABLE IF NOT EXISTS platform_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, company_id TEXT NOT NULL, company_name TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL, ts INTEGER NOT NULL)');
+  db.exec('CREATE TABLE IF NOT EXISTS company_registrations (company_id TEXT PRIMARY KEY, document TEXT UNIQUE NOT NULL, document_type TEXT NOT NULL, email TEXT UNIQUE NOT NULL, admin_name TEXT NOT NULL, accepted_at INTEGER NOT NULL, terms_version TEXT NOT NULL)');
   preparedRegistries.add(db);
   }
   if (!db.prepare('SELECT id FROM master_account WHERE id=1').get()) {
@@ -87,7 +89,7 @@ export function databaseForRequest(req: Request) {
 }
 
 export function authenticateCompanyFallback(username: unknown, password: unknown, requiredRole?: string) {
-  const cpf = requireCpf(username);
+  const cpf = requireTaxId(username);
   const candidates = listCompanies().filter(c => c.active && (requiredRole !== 'tech' || c.config.fieldService)).map(company => ({company, db:companyDb(company)})).filter(({db}) => db.prepare('SELECT id FROM users WHERE username = ?').get(cpf));
   if (candidates.length !== 1) throw new Error('CPF ou senha inválidos.');
   const { company, db } = candidates[0];
@@ -166,7 +168,7 @@ export function saveCompany(body: Record<string, unknown>): Company {
     const count = (tenantDb.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
     if (count > config.maxUsers || state.warehouses.length > config.maxWarehouses) throw new Error('O limite não pode ficar abaixo da quantidade já cadastrada.');
   }
-  if (!existing) requireCpf(body.cpf ?? body.username);
+  if (!existing) requireTaxId(body.cpf ?? body.username);
   const company: Company = { config, id: existing?.id || crypto.randomUUID(), slug, name, tagline, color, active: existing ? (typeof body.active === 'boolean' ? body.active : existing.active) : true, createdAt: existing?.createdAt || Date.now() };
   if (!existing) {
     const password = String(body.password || '');
@@ -184,6 +186,38 @@ export function saveCompany(body: Record<string, unknown>): Company {
   if (existing?.config.fieldService && !config.fieldService) companyDb(company).exec("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE role = 'tech')");
   audit(company, existing ? 'Empresa atualizada' : 'Empresa criada', JSON.stringify({ before: existing ? { config: existing.config, active: existing.active, name: existing.name } : null, after: { config, active: company.active, name } }));
   return company;
+}
+
+/** Public provisioning is deliberately narrower than the platform's company editor. */
+export function registerCompany(input:Record<string,unknown>) {
+  const document=requireTaxId(input.document);
+  if(!['cpf','cnpj'].includes(String(input.documentType)) || (input.documentType==='cpf'?!isValidCpf(document):!isValidCnpj(document)))throw new Error('O documento não corresponde ao tipo de conta escolhido.');
+  const email=String(input.email || '').trim().toLowerCase();
+  if(email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('Informe um e-mail válido.');
+  const name=String(input.companyName || '').trim(),adminName=String(input.adminName || '').trim();
+  if(name.length<2 || name.length>80 || adminName.length<2 || adminName.length>80)throw new Error('Informe o nome da empresa e seu nome, de 2 a 80 caracteres.');
+  const password=String(input.password || '');
+  if(password!==password.trim() || password.length<10 || password.length>128)throw new Error('Use uma senha de 10 a 128 caracteres, sem espaços no início ou no fim.');
+  if(password!==input.confirmPassword)throw new Error('As senhas não coincidem.');
+  if(input.acceptTerms!==true)throw new Error('Leia e aceite os termos de uso e a política de privacidade.');
+  const db=registry();
+  if(db.prepare('SELECT company_id FROM company_registrations WHERE document=? OR email=?').get(document,email))throw new Error('Já existe uma conta com esses dados. Entre com seu CPF ou CNPJ e senha.');
+  assertCpfAvailable(document,'registration','');
+  const slug=String(input.slug || '').trim().toLowerCase();
+  if(!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug) || findCompany(slug))throw new Error('Escolha um endereço disponível com 3 a 40 letras, números ou hífen.');
+  let company:Company|undefined;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    // Ignore all supplied IDs, roles, trial dates, modules, limits and payment state.
+    company=saveCompany({name,slug,adminName,cpf:document,password,config:{...defaultConfig}});
+    db.prepare('INSERT INTO company_registrations VALUES (?,?,?,?,?,?,?)').run(company.id,document,String(input.documentType),email,adminName,company.createdAt,'2026-11-28');
+    const auth=authenticate(document,password,companyDb(company));
+    db.exec('COMMIT');
+    return {company,...auth};
+  } catch(error) {
+    if(company) {try{deleteCompany(company.id);}catch{}}
+    db.exec('ROLLBACK');throw error;
+  }
 }
 
 export function configForRequest(req: Request): CompanyConfig {
@@ -260,10 +294,12 @@ export function deleteCompany(id: string) {
     }
   }
   registry().prepare('DELETE FROM companies WHERE id = ?').run(company.id);
+  registry().prepare('DELETE FROM company_registrations WHERE company_id = ?').run(company.id);
   audit(company, 'Empresa excluída', 'Empresa e dados removidos da plataforma.');
 }
 
 export interface PlatformRegistrySnapshot {
+  registrations?: Record<string, unknown>[];
   companies: Record<string, unknown>[];
   masterAccount: Record<string, unknown> | null;
   platformAdmins?: Record<string, unknown>[];
@@ -284,6 +320,7 @@ export function exportPlatformRegistry(): PlatformRegistrySnapshot {
   const db = registry();
   ensureFinanceSchema();
   return {
+    registrations: db.prepare('SELECT * FROM company_registrations').all() as Record<string, unknown>[],
     financeEntries: db.prepare('SELECT * FROM platform_finance').all() as Record<string, unknown>[],
     platformAdmins: db.prepare('SELECT * FROM platform_admin_accounts').all() as Record<string, unknown>[],
     companies: db.prepare('SELECT * FROM companies ORDER BY createdAt DESC').all() as Record<string, unknown>[],
@@ -299,6 +336,11 @@ export function importPlatformRegistry(snapshot: Partial<PlatformRegistrySnapsho
   ensureFinanceSchema();
   db.exec('BEGIN IMMEDIATE');
   try {
+    if (Array.isArray(snapshot.registrations)) {
+      db.exec('DELETE FROM company_registrations');
+      const insert=db.prepare('INSERT INTO company_registrations VALUES (?,?,?,?,?,?,?)');
+      for(const r of snapshot.registrations)insert.run(String(r.company_id),String(r.document),String(r.document_type),String(r.email),String(r.admin_name),Number(r.accepted_at),String(r.terms_version));
+    }
     if (Array.isArray(snapshot.financeEntries)) {
       db.exec('DELETE FROM platform_finance');
       const insert = db.prepare('INSERT INTO platform_finance VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -460,17 +502,17 @@ export function updateMasterUsername(req: Request, username: unknown, currentPas
 
 /** Called synchronously before writing an identity. Never reveal the other owner. */
 export function assertCpfAvailable(value: unknown, scope: string, userId: string) {
-  const cpf = normalizeCpf(value);
+  const cpf = normalizeTaxId(value);
   const masterUserId = process.env.GRIDSTOCK_MASTER_USER_ID || 'u-admin';
   const root = registry();
   const master = root.prepare('SELECT username FROM master_account WHERE id=1').get() as {username:string} | undefined;
-  if (scope !== 'platform' && !(scope === 'root' && userId === masterUserId) && master && normalizeCpf(master.username) === cpf) {
+  if (scope !== 'platform' && !(scope === 'root' && userId === masterUserId) && master && normalizeTaxId(master.username) === cpf) {
     throw new Error('Este CPF já possui um cadastro. Consulte o administrador da plataforma.');
   }
   const databases = new Map<string, DatabaseSync>([['root', root], ...listCompanies().map(c => [c.id, companyDb(c)] as [string, DatabaseSync]), ...cache.companyDbs!.entries()]);
   for (const [databaseScope, db] of databases) {
     const users = db.prepare('SELECT id, username FROM users').all() as { id:string; username:string }[];
-    if (users.some(u => normalizeCpf(u.username) === cpf && !(databaseScope === scope && u.id === userId) && !(scope === 'platform' && databaseScope === 'root' && u.id === masterUserId))) {
+    if (users.some(u => normalizeTaxId(u.username) === cpf && !(databaseScope === scope && u.id === userId) && !(scope === 'platform' && databaseScope === 'root' && u.id === masterUserId))) {
       throw new Error('Este CPF já possui um cadastro. Consulte o administrador da plataforma.');
     }
   }

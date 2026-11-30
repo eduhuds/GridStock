@@ -5,6 +5,12 @@
   "description": "GridStock — Gestão operacional de estoques, endereçamento físico, movimentações e equipes técnicas em campo com Next.js, TypeScript, React e SQLite.",
   "scripts": {
     "dev": "next dev",
+    "dev:billing": "node scripts/billing-dev.cjs",
+    "billing:setup": "node scripts/billing-setup.cjs",
+    "billing:tunnel": "node scripts/billing-tunnel.cjs",
+    "billing:webhook:test": "node scripts/billing-webhook-test.cjs",
+    "test:billing": "node --test tests/billing.test.cjs",
+    "test:signup": "node --test tests/signup.test.cjs",
     "build": "next build",
     "start": "next start -p 8080",
     "admin:create": "node scripts/create-platform-admin.cjs",

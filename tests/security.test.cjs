@@ -24,9 +24,10 @@ test('login entrega cookie HttpOnly, sem expor token no JSON, e respeita empresa
  const cookie=res.headers.get('set-cookie');
  assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Strict/);
  const read=secureRoute(async req=>Response.json({authorization:req.headers.get('authorization')}));
- const same=await read(request('/api/products',{}, {cookie:cookie.split(';')[0],'x-gridstock-company':'alpha',authorization:'Bearer cookie'}));
+ // Use the billing exception to isolate cookie translation. Expired operational routes are tested in billing.test.cjs.
+ const same=await read(request('/api/billing',{}, {cookie:cookie.split(';')[0],'x-gridstock-company':'alpha',authorization:'Bearer cookie'}));
  assert.equal((await same.json()).authorization,'Bearer '+token);
- const other=await read(request('/api/products',{}, {cookie:cookie.split(';')[0],'x-gridstock-company':'beta',authorization:'Bearer cookie'}));
+ const other=await read(request('/api/billing',{}, {cookie:cookie.split(';')[0],'x-gridstock-company':'beta',authorization:'Bearer cookie'}));
  assert.equal((await other.json()).authorization,null);
 });
 test('requisição de outra origem e corpo grande não chegam ao handler',async()=>{

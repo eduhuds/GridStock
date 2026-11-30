@@ -2009,3 +2009,19 @@ html[data-theme="dark"] .overview-dashboard .stat-card.featured .stat-top, html[
 @keyframes loginCheckIn { from { opacity: 0; transform: scale(.65); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .refined-login *, .refined-login *::before { animation: none !important; transition: none !important; } }
 html[data-reduce-motion="true"] .refined-login *, html[data-reduce-motion="true"] .refined-login *::before { animation: none !important; transition: none !important; }
+.billing-panel, .billing-admin { padding: 24px; margin: 16px 0; border: 1px solid var(--border, #dce4da); border-radius: 18px; background: var(--surface, #fff); color: var(--text, #203c30); }
+.billing-panel p, .billing-admin p { line-height: 1.6; margin: 10px 0; }
+.billing-heading, .billing-actions { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.billing-actions { justify-content:flex-start; margin:20px 0; }
+.billing-plans { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:20px 0; }
+.billing-plans article { padding:24px; border:1px solid var(--border,#dce4da); border-radius:16px; }
+.billing-plans article > strong { font-size:28px; }
+.billing-plans small { font-size:14px; font-weight:normal; }
+.billing-blocked { max-width:1000px; margin:40px auto; padding:20px; }
+.billing-funnel { margin:24px 0; padding:20px; border:1px solid var(--border,#dce4da); border-radius:16px; }
+.billing-funnel-steps { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin:20px 0; }
+.billing-funnel-steps strong { display:block; font-size:28px; margin:8px 0; }
+.billing-admin small { display:block; line-height:1.6; }
+@media(max-width:700px) { .billing-plans,.billing-funnel-steps { grid-template-columns:1fr; } .billing-panel,.billing-admin { padding:16px; } }
+.billing-analytics-choice { position:fixed;right:18px;top:90px;z-index:60;max-width:340px;padding:18px;border:1px solid #dce4da;border-radius:14px;background:#fff;color:#203c30;box-shadow:0 8px 35px #193d3020;font-size:13px; }
+.billing-analytics-choice button { background:#285d48;color:#fff;padding:9px 12px;margin:8px 8px 0 0;border:0;border-radius:7px;cursor:pointer; }

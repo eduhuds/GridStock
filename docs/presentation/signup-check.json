@@ -1,0 +1,7 @@
+{
+  "type": "cnpj",
+  "admin": true,
+  "trialDays": 30,
+  "loginAfterLogout": true,
+  "cta": "/cadastro"
+}

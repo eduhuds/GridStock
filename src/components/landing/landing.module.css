@@ -931,3 +931,14 @@
   .operationFit { border-radius: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .fitContent { animation: none; } }
+/* Pricing follows the existing landing typography and green palette. */
+.pricingGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.pricingCard { display: flex; flex-direction: column; gap: 20px; padding: 32px; border: 1px solid #dce4da; border-radius: 24px; background: #fff; color: #203c30; }
+.pricingCard:nth-child(2) { background: #eff6e7; border-color: #aabd97; }
+.pricingCard h3 { font-size: 26px; margin: 0; }
+.pricingCard > strong { font-size: clamp(26px, 3vw, 38px); line-height: 1.2; }
+.pricingCard small { font-size: 16px; font-weight: 400; }
+.pricingCard p, .pricingCard li { line-height: 1.7; font-size: 15px; }
+.pricingCard ul { padding-left: 20px; margin: 0 0 10px; }
+.pricingCard > a { margin-top: auto; }
+@media (max-width: 900px) { .pricingGrid { grid-template-columns: 1fr; } }

@@ -82,11 +82,13 @@ export function secureRoute<Context>(handler: (req: Request, context: Context) =
       const master = url.pathname.startsWith('/api/admin/');
       const scope = request.headers.get('x-gridstock-company') || '';
       if (scope.length > 40) return deny('Empresa inválida.', 400);
-      const login = request.method === 'POST' && ['/api/auth/login', '/api/auth/convert-cpf', '/api/admin/login'].includes(url.pathname);
+      const registration = request.method === 'POST' && url.pathname === '/api/auth/register';
+      const login = request.method === 'POST' && ['/api/auth/login', '/api/auth/register', '/api/auth/convert-cpf', '/api/admin/login'].includes(url.pathname);
       if (login) {
         const input = JSON.parse(body || '{}');
-        const identity = String(input.cpf ?? input.username ?? input.legacyUsername ?? '').replace(/[.\-\s]/g, '').toLowerCase();
+        const identity = String(input.document ?? input.cpf ?? input.username ?? input.legacyUsername ?? '').replace(/[.\/\-\s]/g, '').toLowerCase();
         if (!allowLoginAttempt(identity)) return deny('Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.', 429);
+        if(registration && !allowLoginAttempt('registration:global'))return deny('Muitos cadastros neste momento. Aguarde 15 minutos.',429);
       }
       const headers = new Headers(request.headers);
       const session = cookieValue(request, cookieName(master, scope));
@@ -96,7 +98,29 @@ export function secureRoute<Context>(handler: (req: Request, context: Context) =
         if (session) headers.set('authorization', `Bearer ${session}`);
       }
       const req = new Request(request.url, {method: request.method, headers, body});
+      if (scope && !master && !url.pathname.startsWith('/api/auth/') && url.pathname !== '/api/bootstrap' && url.pathname !== '/api/billing') {
+        const { billingContext } = await import('./billingAccess');
+        const { billingSummary } = await import('./billingPlans');
+        let context;
+        try { context = await billingContext(req); } catch { return deny('Sessão inválida ou assinatura indisponível.', 403); }
+        const billing = billingSummary(context.account);
+        if (!billing.allowed) return protectedResponse(Response.json({error:'O acesso da empresa venceu. Peça ao administrador para regularizar a assinatura.',code:'BILLING_REQUIRED',billing},{status:402}));
+      }
       let response = await handler(req, context);
+      // Keep authentication and payment access available, but never return operational data for an expired company.
+      if (response.ok && (login || url.pathname === '/api/bootstrap') && !master) {
+        const payload = await response.clone().json();
+        const tenant = payload.companySlug || scope;
+        if (tenant && payload.user) {
+          const { billingForSlug } = await import('./billingAccess');
+          payload.billing = await billingForSlug(tenant);
+          if (payload.billing && !payload.billing.allowed) {
+            const { emptyState } = await import('./domain');
+            payload.state = emptyState(); payload.users = []; payload.audit = [];
+          }
+          response = Response.json(payload, {status:response.status,headers:response.headers});
+        }
+      }
       if (login && response.ok) {
         const payload = await response.clone().json();
         if (typeof payload.token === 'string') {

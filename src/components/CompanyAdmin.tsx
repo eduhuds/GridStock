@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { defaultConfig, businessPreset, businessLabels, type BusinessType } from '@/lib/companyConfig';
 import { capacityAlerts, filterAdminCompanies, type AdminCompany, type PlatformAudit } from '@/lib/adminOverview';
 import AdminInsights from './AdminInsights';
+import AdminBilling from './AdminBilling';
 import AdminShell from './AdminShell';
 import { downloadAdminCsv } from '@/lib/adminExport';
 import BrandLoading from './BrandLoading';
@@ -136,6 +137,7 @@ export default function CompanyAdmin() {
     {financeVisited && <div hidden={section !== 'finance'} className={section === 'finance' ? 'page-transition' : undefined}><AdminFinance companies={companies} onSessionExpired={() => { setToken(''); localStorage.removeItem(KEY); }} /></div>}
     <div key={section} className="page-transition">
     {section === 'overview' && <>
+    <AdminBilling />
     <section className="company-permission-note"><strong>Seu acesso · Administrador da plataforma</strong><p>Você controla empresas, módulos, limites, identidade e acesso. O administrador de cada empresa gerencia apenas seus produtos, estoques, movimentações e usuários. Ele não pode alterar os módulos contratados nem acessar outras empresas.</p></section>
     <div className="company-metrics"><div><span>Empresas cadastradas</span><strong>{companies.length}</strong></div><div><span>Operações ativas</span><strong>{companies.filter(c => c.active).length}</strong></div><div><span>Acessos pausados</span><strong>{companies.filter(c => !c.active).length}</strong></div></div>
     <div className="company-metrics"><div><span>Usuários das empresas</span><strong>{totals.users}</strong></div><div><span>Estoques cadastrados</span><strong>{totals.warehouses}</strong></div><div><span>Produtos cadastrados</span><strong>{totals.products}</strong></div></div>

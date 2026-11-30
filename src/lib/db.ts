@@ -1,6 +1,7 @@
 import { can, parsePolicy, defaultPermissions, type Permission } from './permissions';
 import { policies, policyFor, writePolicies, protectLastAdmin, ACCESS_KEY } from './accessPolicy';
 import { requireCpf, isValidCpf, normalizeCpf } from './cpf';
+import { requireTaxId } from './taxId';
 import { assertCpfAvailable, companyIdForDatabase } from './companies';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -538,7 +539,7 @@ export function saveState(db: DatabaseSync, s: GridStockState): void {
 }
 
 export function authenticate(username: unknown, password: unknown, db = getDb(), legacyConversion = false): { token: string; user: UserAccount } {
-  const u = legacyConversion ? String(username ?? '').trim().toLowerCase() : requireCpf(username);
+  const u = legacyConversion ? String(username ?? '').trim().toLowerCase() : requireTaxId(username).toLowerCase();
   const p = String(password ?? '');
   if (!u || !p) throw new Error('Informe usuário e senha.');
   const row = db.prepare('SELECT * FROM users WHERE LOWER(username) = ?').get(u) as UserRow | undefined;
@@ -598,7 +599,7 @@ export function saveUser(payload: Record<string, unknown>, db = getDb()): UserAc
     : undefined;
   if (editing && !existing) throw new Error('Usuário não encontrado.');
 
-  const username = requireCpf(payload.cpf ?? payload.username);
+  const username = payload.role === 'tech' ? requireCpf(payload.cpf ?? payload.username) : requireTaxId(payload.cpf ?? payload.username);
   const name = String(payload.name ?? '').trim().slice(0, 80);
   if (payload.role !== 'ops' && payload.role !== 'tech') throw new Error('Perfil de acesso inválido.');
   const role: 'ops' | 'tech' = payload.role;
@@ -620,7 +621,7 @@ export function saveUser(payload: Record<string, unknown>, db = getDb()): UserAc
   assertCpfAvailable(username, companyIdForDatabase(db) || 'root', existing?.id || '');
   const dup = db
     .prepare('SELECT id FROM users WHERE LOWER(username) = ? AND id != ?')
-    .get(username, existing ? existing.id : '') as { id: string } | undefined;
+    .get(username.toLowerCase(), existing ? existing.id : '') as { id: string } | undefined;
   if (dup) throw new Error('Este CPF ou login já possui um cadastro.');
 
   if (editing && existing) {

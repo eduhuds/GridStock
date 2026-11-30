@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/icons';
-import { WHATSAPP_NUMBER, WHATSAPP_URL } from './config';
+import { SIGNUP_URL } from './config';
 import s from './landing.module.css';
 
 export function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -38,9 +38,9 @@ export function LandingHeader() {
   }, [open]);
   return <header className={s.header}>
     <Link href="/" className={s.brand} aria-label="GridStock, início"><img src="/gridstock-mark.svg" width="34" height="34" alt="" />GRIDSTOCK<span className={s.brandPeriod}>.</span></Link>
-    <nav className={s.desktopNav} aria-label="Menu principal"><a href="#sua-operacao">Para sua empresa</a><a href="#como-funciona">Como funciona</a><a href="#duvidas">Dúvidas</a></nav>
-    <div className={s.headerActions}><Link href="/login" className={s.loginLink}>Entrar <Icon name="arrow" /></Link><a className={s.headerCta} href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">Quero conhecer <Icon name="arrow" /></a><button ref={toggleRef} type="button" className={s.menuButton} aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="landing-mobile-menu" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button></div>
-    <nav id="landing-mobile-menu" className={s.mobileNav} aria-label="Menu móvel" hidden={!open}><a href="#sua-operacao" onClick={() => setOpen(false)}>Para sua empresa</a><a href="#como-funciona" onClick={() => setOpen(false)}>Como funciona</a><a href="#duvidas" onClick={() => setOpen(false)}>Dúvidas</a><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Quero uma demonstração <Icon name="arrow" /></a></nav>
+    <nav className={s.desktopNav} aria-label="Menu principal"><a href="#sua-operacao">Para sua empresa</a><a href="#como-funciona">Como funciona</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
+    <div className={s.headerActions}><Link href="/login" className={s.loginLink}>Entrar <Icon name="arrow" /></Link><a className={s.headerCta} href={SIGNUP_URL}>30 dias grátis <Icon name="arrow" /></a><button ref={toggleRef} type="button" className={s.menuButton} aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="landing-mobile-menu" onClick={() => setOpen(!open)}><Icon name={open ? 'close' : 'menu'} /></button></div>
+    <nav id="landing-mobile-menu" className={s.mobileNav} aria-label="Menu móvel" hidden={!open}><a href="#sua-operacao" onClick={() => setOpen(false)}>Para sua empresa</a><a href="#como-funciona" onClick={() => setOpen(false)}>Como funciona</a><a href="#duvidas" onClick={() => setOpen(false)}>Dúvidas</a><a href={SIGNUP_URL} onClick={() => setOpen(false)}>Testar por 30 dias <Icon name="arrow" /></a></nav>
   </header>;
 }
 
@@ -161,11 +161,10 @@ const operationProfiles = [
 export function OperationFit() {
   const [selected, setSelected] = useState(0);
   const profile = operationProfiles[selected];
-  const contact = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Olá! Quero conhecer o GRIDSTOCK para ${profile.label.toLowerCase()}. Podemos conversar sobre uma demonstração e as condições para minha empresa?`)}`;
   return <div className={s.operationFit}>
     <div className={s.fitTabs} role="tablist" aria-label="Tipo de operação">{operationProfiles.map((item, index) => <button type="button" key={item.label} role="tab" id={`fit-tab-${index}`} aria-selected={selected === index} aria-controls="fit-panel" tabIndex={selected === index ? 0 : -1} onClick={() => setSelected(index)} onKeyDown={event => moveTab(event, index, operationProfiles.length, setSelected)}><Icon name={item.icon} />{item.label}<Icon name="arrow" /></button>)}</div>
     <div id="fit-panel" role="tabpanel" aria-labelledby={`fit-tab-${selected}`} tabIndex={0} className={s.fitPanel}>
-      <div key={selected} className={s.fitContent}><span className={s.eyebrow}>{profile.label}</span><h3>{profile.title}</h3><p>{profile.description}</p><ul>{profile.points.map(point => <li key={point}><Icon name="check" />{point}</li>)}</ul><a className={s.primaryButton} href={contact} target="_blank" rel="noopener noreferrer">Quero ver para minha empresa <Icon name="arrow" /></a><small>{profile.note}</small></div>
+      <div key={selected} className={s.fitContent}><span className={s.eyebrow}>{profile.label}</span><h3>{profile.title}</h3><p>{profile.description}</p><ul>{profile.points.map(point => <li key={point}><Icon name="check" />{point}</li>)}</ul><a className={s.primaryButton} href={SIGNUP_URL}>Testar na minha empresa <Icon name="arrow" /></a><small>{profile.note}</small></div>
       <div className={s.fitVisual} aria-hidden="true"><span className={s.fitVisualIcon}><Icon name={profile.icon} /></span><span>SUA OPERAÇÃO, CONECTADA</span>{profile.focus.map((item, index) => <div key={item}><i>0{index + 1}</i><strong>{item}</strong><Icon name="check" /></div>)}<p>Os módulos e limites são definidos na configuração da empresa.</p></div>
     </div>
   </div>;

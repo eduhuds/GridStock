@@ -2,6 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import CompanyUsersPanel from './CompanyUsersPanel';
+import BillingPanel from './BillingPanel';
+import type { BillingSummary } from '@/lib/billingPlans';
 import { can, movementPermission, type Permission } from '@/lib/permissions';
 import { useRouter } from 'next/navigation';
 import BrandLoading from './BrandLoading';
@@ -186,6 +188,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
   const [navigating, startNavigation] = useTransition();
   const [redirecting, setRedirecting] = useState(false);
   const [companyConfig, setCompanyConfig] = useState<CompanyConfig>(company?.config || defaultConfig);
+  const [billing, setBilling] = useState<BillingSummary | null>(null);
   const companySlug = company?.slug || '';
   const companyBase = companySlug ? `/empresa/${companySlug}` : '';
   useEffect(() => {
@@ -362,7 +365,8 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
   }, []);
 
   const applyServerPayload = useCallback(
-    (data: { token?: string; user?: UserAccount; state?: GridStockState; users?: UserAccount[]; audit?: CompanyAuditEntry[]; config?: CompanyConfig }) => {
+    (data: { token?: string; user?: UserAccount; state?: GridStockState; users?: UserAccount[]; audit?: CompanyAuditEntry[]; config?: CompanyConfig; billing?: BillingSummary }) => {
+      if (data.billing) setBilling(data.billing);
       if (data.config) setCompanyConfig(data.config);
       if (data.token) {
         setAuthToken(data.token);
@@ -410,6 +414,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 402 && data.billing) { setBilling(data.billing); setState(emptyState()); setUsers([]); setAuditLogs([]); }
       if (res.status === 401 && url !== '/api/auth/login') {
         setAuthToken('');
         localStorage.removeItem(TOKEN_KEY);
@@ -964,14 +969,14 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
               {loginError && <div className="error" role="alert">{loginError}</div>}
               {convertingCpf && <div className="field"><p>Abra o link da sua empresa e informe seu login antigo, sua senha atual e seu CPF verdadeiro. Esta conversão é feita uma única vez.</p><label htmlFor="legacy-login">Login anterior</label><input className="input" id="legacy-login" value={legacyLogin} onChange={e => setLegacyLogin(e.target.value)} autoComplete="username" required /></div>}
               <div className="field">
-                <label htmlFor="login-user">CPF</label>
+                <label htmlFor="login-user">{entryRole === 'tech' || convertingCpf ? 'CPF' : 'CPF ou CNPJ da conta'}</label>
                 <input
                   className="input"
                   id="login-user"
                   name="username"
                   value={loginUser}
                   onChange={e => setLoginUser(e.target.value)}
-                  placeholder="000.000.000-00" inputMode="numeric" maxLength={14}
+                  placeholder={entryRole === 'tech' ? '000.000.000-00' : 'Seu CPF ou CNPJ'} inputMode={entryRole === 'tech' ? 'numeric' : 'text'} maxLength={18}
                   autoComplete="username"
                   required
                 />
@@ -1008,6 +1013,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
                   </a>
                 </div>
               </div>
+              {entryRole === 'ops' && <a className="text-link" href="/cadastro">Ainda não tem conta? Abra sua empresa e teste por 30 dias.</a>}
               <LegalFooterLinks compact />
             </form>
           </main>
@@ -1017,7 +1023,9 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
     );
   }
 
-  if (!companyConfig.fieldService && currentUser.role === 'ops') return <StockWorkspace state={state} users={users} audit={auditLogs} user={currentUser} name={company?.name || 'GRIDSTOCK'} config={companyConfig} api={apiCall} update={applyServerPayload} logout={handleLogout} />;
+  const billingPanel = billing && <BillingPanel billing={billing} admin={!!currentUser.companyAdmin} api={apiCall} onChange={setBilling} blocked={!billing.allowed} />;
+  if (billing && !billing.allowed) return <main className="billing-blocked"><h1>{company?.name || 'GRIDSTOCK'}</h1>{billingPanel}<button className="button secondary" onClick={handleLogout}>Sair da conta</button></main>;
+  if (!companyConfig.fieldService && currentUser.role === 'ops') return <>{billingPanel}<StockWorkspace state={state} users={users} audit={auditLogs} user={currentUser} name={company?.name || 'GRIDSTOCK'} config={companyConfig} api={apiCall} update={applyServerPayload} logout={handleLogout} /></>;
 
   const isOpsUser = currentUser.role === 'ops';
   const ops = view === 'ops' && isOpsUser;
@@ -4023,7 +4031,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
             <div className="modal-header">
               <div>
                 <h2 id="profile-modal-title">Minha Conta e Perfil</h2>
-                <p>Atualize seu nome de exibição, CPF de acesso ou senha e gerencie sua sessão ativa.</p>
+                <p>Atualize seu nome de exibição, documento de acesso ou senha e gerencie sua sessão ativa.</p>
               </div>
               <button className="modal-close" type="button" onClick={() => setModal(null)} aria-label="Fechar janela">
                 <Icon name="close" />
@@ -4080,7 +4088,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <strong style={{ display: 'block', fontSize: 14 }}>{userName}</strong>
                     <span className="small muted" style={{ display: 'block', marginTop: 2 }}>
-                      {userRoleLabel} · CPF @{currentUser.username}
+                      {userRoleLabel} · Documento @{currentUser.username}
                     </span>
                   </div>
                   <Badge label="Sessão ativa" color="green" dot />
@@ -4100,15 +4108,15 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
                     />
                   </div>
                   <div className="field">
-                    <label htmlFor="prof-cpf">CPF de acesso *</label>
+                    <label htmlFor="prof-cpf">CPF ou CNPJ de acesso *</label>
                     <input
                       className="input"
                       id="prof-cpf"
                       name="username"
                       defaultValue={currentUser.username}
-                      inputMode="numeric"
-                      maxLength={14}
-                      placeholder="000.000.000-00"
+                      inputMode="text"
+                      maxLength={18}
+                      placeholder="CPF ou CNPJ"
                       required
                     />
                   </div>
@@ -4362,6 +4370,7 @@ export default function GridStockApp({ entryRole: initialEntryRole = 'ops', comp
           </div>
         </aside>
         <main className="main">
+          {billingPanel}
           <header className="topbar">
             <button
               className="icon-button mobile-menu"
