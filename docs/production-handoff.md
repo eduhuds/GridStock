@@ -1,45 +1,79 @@
-# Entrega e configuração — 30/11/2026
+# Produção na Vercel — 30/11/2026
 
-## Revisão
+## Estado da entrega
 
-80 testes aprovados: 59 operacionais/segurança, 15 de cobrança e 6 de cadastro. Build de produção verificado. Consulta real à API de Modo Teste confirmou as assinaturas anteriores de R$149 e R$1200 como ACTIVE, cada uma com um pagamento e um lançamento financeiro. MRR histórico do sandbox: R$249. Esses contratos mantêm seu preço; os novos produtos são R$250 mensal e R$2200 anual. Evidências: verification/billing-audit.json e verification/admin-billing.png. O painel renderizou sem erros JavaScript.
+O `.env` local está preenchido e validado para importação em **Production** na Vercel. Chave AbacatePay de produção aceita, produtos ativos conferidos, webhook v2 criado e migrações de banco aplicadas. O arquivo não vai para o Git. Credenciais administrativas existentes foram preservadas. Token de administração do Supabase, segredo sem uso e senha de técnico de demonstração foram retirados do arquivo de importação; cópia anterior privada em `.tools/env-before-production-20261130.env`.
 
-Webhook local: 401 sem autenticação, 401 com assinatura adulterada e 200 para diagnóstico autenticado. Testes cobrem renovação, duplicidade, falha de cobrança, cancelamento, estorno, vencimento, preço contratado e isolamento. Funil corrigido para contar clique em abrir conta separadamente de contato comercial.
+A publicação existente ainda responde **503 no webhook**, pois ainda não recebeu essas variáveis. Importar o arquivo e fazer **Redeploy** após o push. Não confundir configuração validada com um recebimento real confirmado.
 
-Não houve cobrança real, saque nem confirmação de liquidação bancária. Receita registrada é bruta; saldo disponível e liquidação dependem da AbacatePay. Valores de teste não representam dinheiro recebido.
+## Vercel
 
-## Limitação de produção
+1. Settings → Environment Variables → importar o `.env` da raiz, ambiente **Production**. Substituir variáveis antigas de mesmo nome. Usar `GRIDSTOCK_STORAGE_MODE=postgres`, `GRIDSTOCK_INITIAL_MODE=empty` e `ABACATEPAY_MODE=production`.
+2. Remover eventuais `GRIDSTOCK_DB` com caminho local, `GRIDSTOCK_STORAGE_MODE=local`, `SUPABASE_SECRET_KEY` antiga e URLs de túnel. `VERCEL` é definida pela hospedagem, não pelo arquivo.
+3. Fazer Redeploy da `main` atual. Usar runtime Node compatível com `node:sqlite` (o projeto foi validado em Node 22.22.1).
+4. Executar `npm run billing:check`. A primeira etapa verifica chave, produtos, webhook e tabelas. A segunda exige HTTP 200 no diagnóstico autenticado publicado, sem gerar cobrança.
+5. Conferir cadastro, login e abertura da empresa no domínio público. A migração operacional ocorre na primeira requisição da nova versão. Não manter versões antigas recebendo escritas nem executar scripts antigos de sincronização contra o banco após a migração.
+6. Fazer uma compra real autorizada para confirmar o ciclo externo completo: webhook recebido, assinatura ativa, um lançamento financeiro, período pago e MRR. Liquidação/saldo disponível são conferidos na AbacatePay.
 
-O cadastro público ainda retorna503 na Vercel: snapshots SQLite não garantem provisionamento transacional entre instâncias. Configurar Supabase para billing não corrige a concorrência operacional. Não remover a proteção sem migrar o provisionamento/persistência. Caminho atual suportado: servidor persistente único (VPS), processo único, disco persistente e backups. Nenhuma migração remota nem deploy manual foi feita nesta entrega. Push na main pode acionar deploy automático se o GitHub estiver conectado à hospedagem. Não anunciar vendas públicas na Vercel antes de resolver essa limitação.
+Não importar este `.env` de produção em Preview/Development para testes de pagamento. Usar chave e produtos sandbox separados nesses ambientes.
 
-## Configuração
+## Formulário do webhook
 
-1. O .env foi preparado para produção, com campos vazios e novo secret. A configuração de teste anterior está em .tools/env-before-production-*.env, ignorada pelo Git. Demais credenciais foram preservadas. Para retomar teste, restaure a cópia privada e use npm run dev:billing. Não use o banco sandbox com chave real.
-2. Preencha ABACATEPAY_API_KEY com chave v2 de produção. O script billing:setup é exclusivo de teste. Crie no painel/API produtos BRL, sem trial no provedor: mensal price25000/cycleMONTHLY; anual price220000/cycleANNUALLY. Preencha ABACATEPAY_PRODUCT_MONTHLY e ABACATEPAY_PRODUCT_ANNUAL.
-3. GRIDSTOCK_PUBLIC_URL=https://SEU-PROJETO.vercel.app (somente após corrigir persistência) ou https://app.SEUDOMINIO.com.br (VPS). Substitua pelo endereço real, sem /cadastro nem /empresa. O nome do repositório não determina a URL da hospedagem.
-4. ABACATEPAY_WEBHOOK_URL=https://SEU-PROJETO.vercel.app/api/webhooks/abacatepay ou https://app.SEUDOMINIO.com.br/api/webhooks/abacatepay. Coloque o mesmo endereço no campo URL do webhook do provedor. Precisa ser acessível publicamente sem login da hospedagem.
-5. Copie ABACATEPAY_WEBHOOK_SECRET do .env para o campo Secret. Cadastre subscription.completed, subscription.renewed, subscription.cancelled, subscription.payment_failed, subscription.plan_changed, checkout.refunded, checkout.disputed e checkout.lost. Salve o ID em ABACATEPAY_WEBHOOK_ID. Pix Automático permanece false até liberação na conta.
-6. Se usar Supabase, configure SUPABASE_SECRET_KEY ou SUPABASE_SERVICE_ROLE_KEY no servidor e aplique as migrações 20261128000000_billing.sql e 20261130000000_signup_funnel.sql. Ainda não aplicadas remotamente. Chave secreta nunca recebe prefixo NEXT_PUBLIC.
-7. Reinicie após mudar variáveis. Em Vercel, configure Settings → Environment Variables: .env local não é enviado pelo Git. Só habilite após corrigir a persistência. O segredo da aplicação e demais credenciais são privados.
-8. Revise empresas antigas: trial usa a data original. Conceda cortesia quando necessário. Não há contratação automática ao expirar o teste. E-mail de verificação, recuperação e avisos ainda não implementados.
-9. Em produção preparada, confira uma compra autorizada: webhook HTTP200, assinatura ativa, exatamente um lançamento e MRR correto. Reentrega não duplica receita. Confira separadamente saldo e liquidação na AbacatePay.
+**Já cadastrado pela API. Não criar uma segunda cópia.** No painel, conferir:
 
-Referências oficiais: [eventos](https://docs.abacatepay.com/pages/webhooks/events/subscriptions) e [autenticação](https://docs.abacatepay.com/pages/notificacoes/seguranca).
+| Campo | Valor |
+| --- | --- |
+| Versão | Webhook v2 |
+| Nome | GridStock |
+| URL | https://gridstock-dun.vercel.app/api/webhooks/abacatepay |
+| Secret | Valor de `ABACATEPAY_WEBHOOK_SECRET` no `.env`, sem aspas |
+| ID cadastrado | `webh_prod_pAjk4EzYLDPSRrkAMBhfyCQc` |
 
-## Prompt para outra IA
+Selecionar estes oito eventos:
 
-```text
-Continue o GridStock (Next.js16.4.5/React/TypeScript/SQLite e sincronização Supabase por snapshots). Leia AGENTS.md, guias relevantes de node_modules/next/dist/docs, docs/billing.md, docs/production-handoff.md e docs/pricing-economics.md. Skill AbacatePay: skills/SKILL.md, conferindo docs oficiais v2. Copy: .agents/skills/saas-copy-10s/SKILL.md.
+- `subscription.completed`
+- `subscription.renewed`
+- `subscription.cancelled`
+- `subscription.payment_failed`
+- `subscription.plan_changed`
+- `checkout.refunded`
+- `checkout.disputed`
+- `checkout.lost`
 
-Implementado: /cadastro autônomo CPF/CNPJ, responsável, empresa, e-mail, senha, slug e aceite. Primeiro usuário administra apenas sua empresa. Sessão HttpOnly, 30dias sem cartão; CTAs levam ao cadastro. WhatsApp apenas comercial/suporte. Criação manual permanece. Trial vencido bloqueia operações, mantendo login/pagamentos. E-mail só contato: verificação/reset/avisos pendentes.
+A URL não precisa incluir o secret na query string; o provedor o entrega conforme sua configuração. O endpoint valida secret e HMAC sobre o corpo bruto. Referências oficiais: [segurança](https://docs.abacatepay.com/pages/notificacoes/seguranca), [assinaturas](https://docs.abacatepay.com/pages/webhooks/events/subscriptions).
 
-Preços atuais: R$250/mês ou R$2200/ano, R$183,33/mês equivalente e economia R$800 (26,67%). Mesmos recursos, até100usuários/100estoques. Checkout salva valor contratado; contratos pagos anteriores mantêm valor e MRR. Produtos de teste versionados para preços novos; produção precisa produtos próprios.
+## Produtos e comportamento
 
-AbacatePayv2: produtos verificados, checkout recorrente, portal do cliente, webhook secret+HMAC raw body, consulta ao provedor, test/production separados. Ledger idempotente por paymentID; retorno do checkout nunca libera acesso. Cancelamento mantém período pago, estorno/contestação suspende. billing_accounts com compare-and-swap fora dos snapshots. Admin: trial/status/cortesia/MRR, financeiro automático, funil opcional signup/contact.
+- Mensal: `prod_THHfLgDxw2t0rxFkNDx5tRDJ`, BRL 25000 centavos, `MONTHLY`, sem trial no provedor.
+- Anual: `prod_GCyduHHSwP5AdTBGHyJDbg0E`, BRL 220000 centavos, `ANNUALLY`, sem trial no provedor.
+- Cartão recorrente; Pix Automático permanece desabilitado. O checkout diagnóstico real foi criado como PENDING por R$ 250 e excluído sem envio de dados de cliente ou cobrança.
+- O teste gratuito de 30 dias pertence ao GridStock. Ao vencer, operações são bloqueadas; login e regularização continuam disponíveis. Não existe contratação automática ao fim do teste.
+- Renovação confirmada estende o período; duplicidade de evento não duplica receita. Falha de cobrança não estende acesso. Cancelamento mantém o período já pago. Estorno/contestação suspende o acesso.
+- E-mails automáticos de aviso, recuperação e verificação continuam não implementados.
+- Anual apresentado como oferta com desconto real frente a 12 mensalidades: R$ 3.000 comparativos, R$ 2.200/ano, economia de R$ 800 (26,7%). Sem prazo promocional inventado.
 
-Código principal: src/lib/billingPlans.ts, billingService.ts, billingStore.ts, abacatepay.ts, billingAccess.ts, apiSecurity.ts, companies.ts, taxId.ts; rotas billing, webhooks/abacatepay, admin/billing, auth/register; AdminBilling/BillingPanel/SignupForm/landing. Migrações billing e signup_funnel não aplicadas remotamente.
+## Persistência migrada
 
-LIMITAÇÃO: cadastro retorna503 em Vercel intencionalmente. Snapshots operacionais não são transacionais entre instâncias; migrar provisionamento e persistência antes de remover guard. Servidor persistente único foi validado. Supabase de billing sozinho não resolve. Não publicar chaves, não misturar sandbox e produção. .env preparado para produção; backup de teste privado em .tools/env-before-production-*.env. Nenhum recebimento real foi comprovado.
+Aplicadas no Supabase:
 
-Verificação: npm test; npm run test:billing; npm run test:signup; npm run build (80testes). Evidências em docs/verification. Sandbox: dev:billing; túnel billing:tunnel mudaURL; billing:setup e billing:webhook:test apenas teste. PDF em docs/presentation/GridStock-guia-e-precos.pdf: oferta/custos atuais e prints históricos identificados. Respeite git status/alterações existentes, teste sua mudança e reporte limitações sem expor segredos. Faça agora a alteração que eu descrever a seguir.
-```
+- `20261128000000_billing.sql`
+- `20261130000000_signup_funnel.sql`
+- `20261130010000_transactional_state.sql`
+
+Em `postgres`, `gridstock_state` é a fonte de verdade operacional. Cadastro, usuários, permissões, sessões, registro de empresas e inventário são confirmados juntos, por uma atualização atômica com revisão. SQLite é apenas cache de execução, descartável. A cada requisição carrega-se uma versão confirmada. Conflitos retornam 409 sem cookie/sucesso e falhas de banco retornam 503. Leituras de páginas de empresa consultam o Postgres sem alterar o cache compartilhado. A cobrança continua em `billing_accounts`, com revisão própria.
+
+A primeira leitura migra os dados legados em uma transação; tabelas anteriores ficam preservadas. Não voltar para a sincronização antiga depois do corte: ela deixa de representar o estado atualizado. A implementação usa um agregado JSON global, garantindo atomicidade, mas ainda exige leitura/escrita do agregado completo. É adequada como transição de consistência; não há benchmark de capacidade. Monitorar tamanho, latência e conflitos; particionar por empresa e normalizar as operações antes de volumes altos.
+
+## Validação realizada
+
+- `npm test`: 59 testes.
+- `npm run test:billing`: 15 testes (pagamento, vencimento, renovação, cancelamento, estorno, duplicidade e isolamento).
+- `npm run test:signup`: 6 testes.
+- `npm run test:storage`: 6 testes (commit, conflito, indisponibilidade, rollback de cadastro, restauração de permissões legadas e bloqueio de gravação legada).
+- `npm run test:access-api`: 1 teste integrado de permissões e revogação na API Next.
+- Build de produção aprovado.
+- Postgres real em tabelas temporárias isoladas: duas revisões iguais resultaram em um commit aceito e um rejeitado; acesso anônimo negado.
+- Duas instâncias Next em modo Vercel e bancos locais distintos: cadastro simultâneo 201/409, duplicidade rejeitada, sessão/admin recuperados nas duas instâncias e página da empresa HTTP 200. Duas entradas concorrentes de 3 unidades mantiveram saldo 6 após repetir o conflito. Webhook rejeitou autenticação ausente/adulterada com 401 e aceitou diagnóstico assinado com 200. Tabelas temporárias removidas ao terminar; dados da empresa de produção preservados.
+- LP desktop e celular: sem overflow horizontal nem erros JavaScript; layout inspecionado.
+
+Nenhum pagamento real, renovação futura real ou liquidação bancária foi realizado. Essas etapas externas dependem de uma compra autorizada após importar as variáveis e publicar a nova versão.

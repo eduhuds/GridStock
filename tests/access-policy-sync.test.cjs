@@ -4,6 +4,7 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path');
 const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'gridstock-access-sync-'));
 const root=path.resolve(__dirname,'..');
+process.env.GRIDSTOCK_STORAGE_MODE='supabase';
 process.env.GRIDSTOCK_DB=path.join(temp,'root.db');process.env.GRIDSTOCK_INITIAL_MODE='empty';process.env.GRIDSTOCK_ADMIN_USERNAME='52998224725';process.env.GRIDSTOCK_ADMIN_PASSWORD='test-password';
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'--ignoreConfig','src/lib/accessPolicySync.ts','--outDir',temp,'--module','commonjs','--target','es2022','--skipLibCheck','--esModuleInterop','--types','node'],{cwd:root});
 const rows=new Map();let offline=false;

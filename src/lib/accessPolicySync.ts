@@ -1,3 +1,4 @@
+import { insideTransaction } from './transactionStore';
 import type { DatabaseSync } from 'node:sqlite';
 import { companyIdForDatabase } from './companies';
 import { policies, writePolicies } from './accessPolicy';
@@ -7,6 +8,7 @@ import type { AccessPolicy } from './permissions';
 const PREFIX = '__access_policy__:';
 const versions = new WeakMap<DatabaseSync, string | null>();
 export async function refreshAccessPolicy(db: DatabaseSync) {
+  if (insideTransaction()) return;
   const client = getSupabaseAdminClient();
   if (!client) return;
   const key = PREFIX + (companyIdForDatabase(db) || 'root');
@@ -21,6 +23,7 @@ export async function refreshAccessPolicy(db: DatabaseSync) {
   versions.set(db,value);
 }
 export async function persistAccessPolicy(db: DatabaseSync) {
+  if (insideTransaction()) return;
   const client = getSupabaseAdminClient();
   if (!client) return;
   if (!versions.has(db)) throw new Error('Atualize a tela antes de alterar permissões.');

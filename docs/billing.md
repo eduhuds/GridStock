@@ -24,7 +24,7 @@ Empresa preparada: `/empresa/teste-abacatepay`, CPF fictício `52998224725`, sen
 
 ## Persistência e publicação futura
 
-Em produção é obrigatório aplicar `supabase/migrations/20261128000000_billing.sql` e configurar `SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_SECRET_KEY` no servidor. A migração ainda não foi aplicada no projeto remoto. O `.env` atual não contém essa chave de serviço. O teste local usa o banco isolado.
+As migrações de billing, funil e persistência transacional foram aplicadas no Supabase em 30/11/2026. O `.env` local está preenchido para Production; falta importá-lo na Vercel e fazer Redeploy. Consulte [a entrega de produção](production-handoff.md). O teste local usa banco isolado.
 
 Cobranças ficam na tabela dedicada `billing_accounts`, fora dos snapshots legados de `app_meta`. Atualizações usam revisão com compare-and-swap para concorrência. RLS impede acesso de clientes anônimos/autenticados. Não habilitar o fluxo em Vercel sem a migração e a chave do servidor.
 
@@ -44,4 +44,4 @@ Verificações: `npm test`, `npm run test:billing`, `npm run build`. Documentaç
 
 A rota /api/auth/register aceita somente os campos públicos definidos, ignora permissões, limites e datas enviados pelo cliente, valida CPF/CNPJ (incluindo o formato alfanumérico), impede duplicidade de documento/e-mail e entrega sessão HttpOnly. O e-mail é registrado como contato; verificação de e-mail e recuperação por e-mail ainda não foram implementadas.
 
-A criação pública está habilitada no servidor persistente único (incluindo o sandbox local e a VPS planejada). Em Vercel, o endpoint bloqueia o provisionamento: os snapshots operacionais atuais não garantem criação atômica entre instâncias. Antes de habilitar o cadastro na Vercel, migrar o provisionamento para armazenamento compartilhado transacional. Nenhuma configuração de produção foi publicada.
+A criação pública na Vercel exige `GRIDSTOCK_STORAGE_MODE=postgres` e a migração `20261130010000_transactional_state.sql`. Cadastro, sessões e inventário usam um estado atômico versionado no Postgres; conflitos entre instâncias retornam 409 sem sobrescrever dados. O SQLite é cache temporário. O modo local continua disponível para testes/VPS. A ativação no domínio público depende da importação das variáveis e do redeploy descritos na entrega de produção.

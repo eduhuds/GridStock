@@ -364,6 +364,7 @@ export function importPlatformRegistry(snapshot: Partial<PlatformRegistrySnapsho
         );
       }
     }
+    if (snapshot.masterAccount === null) db.exec('DELETE FROM master_account');
     if (snapshot.masterAccount && snapshot.masterAccount.username && snapshot.masterAccount.password_hash) {
       db.prepare('INSERT OR REPLACE INTO master_account (id, username, password_hash) VALUES (1, ?, ?)').run(
         String(snapshot.masterAccount.username),
@@ -383,6 +384,7 @@ export function importPlatformRegistry(snapshot: Partial<PlatformRegistrySnapsho
       }
     }
     if (Array.isArray(snapshot.platformAudit)) {
+      db.exec('DELETE FROM platform_audit');
       const insA = db.prepare(
         'INSERT OR REPLACE INTO platform_audit (id, company_id, company_name, action, detail, ts) VALUES (?, ?, ?, ?, ?, ?)'
       );

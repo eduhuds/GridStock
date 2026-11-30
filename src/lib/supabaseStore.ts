@@ -1,3 +1,4 @@
+import { insideTransaction } from './transactionStore';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -89,6 +90,7 @@ export function getSupabaseAdminClient(): SupabaseClient | null {
  * and one or all company databases to Supabase app_meta.
  */
 export async function pushPlatformToSupabase(companyId?: string, { registryOnly = false }: { registryOnly?: boolean } = {}): Promise<boolean> {
+  if (insideTransaction()) return true;
   const sb = getSupabaseAdminClient();
   if (!sb) return false;
   try {
@@ -114,6 +116,7 @@ export async function pushPlatformToSupabase(companyId?: string, { registryOnly 
 }
 
 export async function deleteCompanyFromSupabase(companyId: string): Promise<void> {
+  if (insideTransaction()) return;
   const sb = getSupabaseAdminClient();
   if (!sb) return;
   try {
@@ -126,6 +129,7 @@ export async function deleteCompanyFromSupabase(companyId: string): Promise<void
  * Pull platform registry and all company databases from Supabase app_meta into local SQLite.
  */
 export async function pullPlatformFromSupabase(force = false): Promise<void> {
+  if (insideTransaction()) return;
   const sb = getSupabaseAdminClient();
   if (!sb) return;
   const now = Date.now();
@@ -200,6 +204,7 @@ export async function pullPlatformFromSupabase(force = false): Promise<void> {
  * Safe no-op if Supabase is not configured or schema.sql has not been applied yet.
  */
 export async function pushAllToSupabase(db: DatabaseSync): Promise<boolean> {
+  if (insideTransaction()) return true;
   ensureSchemaMigrations(db);
   if (isCompanyDatabase(db)) {
     const cid = companyIdForDatabase(db);
@@ -351,6 +356,7 @@ export async function pushAllToSupabase(db: DatabaseSync): Promise<boolean> {
  * or push local seed/empty state to Supabase if Supabase tables are newly created and empty.
  */
 export async function ensureSupabaseSynced(db: DatabaseSync, forcePull = false): Promise<void> {
+  if (insideTransaction()) return;
   ensureSchemaMigrations(db);
   await pullPlatformFromSupabase(forcePull);
   if (isCompanyDatabase(db)) return;

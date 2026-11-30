@@ -942,3 +942,8 @@
 .pricingCard ul { padding-left: 20px; margin: 0 0 10px; }
 .pricingCard > a { margin-top: auto; }
 @media (max-width: 900px) { .pricingGrid { grid-template-columns: 1fr; } }
+
+.annualOffer { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.discountBadge { padding: 8px 12px; border-radius: 999px; background: #285d48; color: #fff; font-size: 12px; font-weight: 750; letter-spacing: .04em; box-shadow: 0 3px 12px #285d4820; }
+.priceComparison { color: #52664e; font-size: 13px; line-height: 1.5; }
+.priceComparison s { font-size: 18px; text-decoration-thickness: 2px; margin-right: 5px; }

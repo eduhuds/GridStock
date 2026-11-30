@@ -1,4 +1,4 @@
-import { boundedJsonBody } from '@/lib/apiSecurity';
+import { boundedJsonBody, secureRoute } from '@/lib/apiSecurity';
 import { verifyWebhook, assertMode } from '@/lib/abacatepay';
 import { listCompanies } from '@/lib/companies';
 import { readBilling } from '@/lib/billingStore';
@@ -6,7 +6,7 @@ import { reconcileBilling, type BillingEvent } from '@/lib/billingService';
 import { pullPlatformFromSupabase } from '@/lib/supabaseStore';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
-export async function POST(req:Request) {
+export const POST = secureRoute(async (req:Request) => {
   let raw:string;
   try {raw=await boundedJsonBody(req) || ''; } catch {return Response.json({error:'Corpo inválido.'},{status:400});}
   try {if(!verifyWebhook(req,raw)) return Response.json({error:'Assinatura inválida.'},{status:401});}
@@ -30,4 +30,4 @@ export async function POST(req:Request) {
     // Another app may share the merchant. Never attach an unknown payment by CPF or customer alone.
     return Response.json({received:true,ignored:true});
   } catch {return Response.json({error:'Falha temporária ao confirmar pagamento.'},{status:503});}
-}
+});

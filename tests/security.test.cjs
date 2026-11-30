@@ -1,15 +1,17 @@
 const {test,after}=require('node:test');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const {mkdtempSync,rmSync}=require('node:fs');
+const {mkdtempSync,rmSync,symlinkSync,unlinkSync}=require('node:fs');
 const path=require('node:path');
 const temp=mkdtempSync(path.join(require('node:os').tmpdir(),'gridstock-security-'));
 process.env.GRIDSTOCK_DB=':memory:';
+process.env.GRIDSTOCK_STORAGE_MODE='local';
 process.env.GRIDSTOCK_INITIAL_MODE='empty';
 process.env.GRIDSTOCK_ADMIN_USERNAME='legacyadmin';
 process.env.GRIDSTOCK_ADMIN_PASSWORD='security-test-password';
 const root=path.resolve(__dirname,'..');
 execFileSync(process.execPath,[path.join(root,'node_modules/typescript/bin/tsc'),'--ignoreConfig','src/lib/apiSecurity.ts','src/lib/xlsx.ts','--outDir',temp,'--module','commonjs','--target','es2022','--skipLibCheck','--esModuleInterop','--types','node'],{cwd:root});
+symlinkSync(path.join(root,'node_modules'),path.join(temp,'node_modules'),'junction');
 const {secureRoute,allowLoginAttempt}=require(path.join(temp,'apiSecurity.js'));
 const db=require(path.join(temp,'db.js'));
 const companies=require(path.join(temp,'companies.js'));
@@ -72,4 +74,4 @@ test('execução serverless é bloqueada enquanto persistência usa snapshots',a
  try { assert.equal((await secureRoute(async()=>Response.json({ok:true}))(request('/api/products',{}))).status,503); }
  finally {delete process.env.VERCEL;}
 });
-after(()=>{for(const connection of global.companyDbs?.values()||[])connection.close();db.getDb().close();rmSync(temp,{recursive:true,force:true});});
+after(()=>{for(const connection of global.companyDbs?.values()||[])connection.close();db.getDb().close();unlinkSync(path.join(temp,'node_modules'));rmSync(temp,{recursive:true,force:true});});

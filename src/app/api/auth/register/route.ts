@@ -5,8 +5,6 @@ import { readBilling } from '@/lib/billingStore';
 import { billingSummary } from '@/lib/billingPlans';
 export const dynamic='force-dynamic';
 export const POST=secureRoute(async(req:Request)=>{
-  // Registry snapshots are not transactional across instances. Public provisioning needs one authoritative writer.
-  if(process.env.VERCEL)return Response.json({error:'Cadastro temporariamente indisponível neste ambiente. O provisionamento exige armazenamento transacional compartilhado ou um servidor persistente único.'},{status:503});
   try {
     await pullPlatformFromSupabase(true);
     const result=registerCompany(await req.json());
